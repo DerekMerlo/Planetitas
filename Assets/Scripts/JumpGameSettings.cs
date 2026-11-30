@@ -33,6 +33,10 @@ namespace Planetitas
         [Tooltip("Distancia vertical máxima entre estrellas, a la que se llega subiendo (m).")]
         public float maxOrbSpacing = 7f;
 
+        [Header("Energía")]
+        [Tooltip("Energía que recarga cada estrella al recogerla.")]
+        public float orbEnergy = 25f;
+
         public void ResetToDefaults()
         {
             var defaults = CreateInstance<JumpGameSettings>();

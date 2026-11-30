@@ -23,6 +23,13 @@
       <ui:HelpBox name="maxWarning" message-type="Warning" class="warning hidden" />
     </ui:VisualElement>
 
+    <ui:VisualElement class="section">
+      <ui:Label text="Energía" class="section-title" />
+      <ui:Slider name="orbEnergy" label="Energía por estrella" binding-path="orbEnergy" low-value="0" high-value="100" show-input-field="true" tooltip="Cuánta energía recarga cada estrella al recogerla." />
+      <ui:Label name="energyInfo" class="info" />
+      <ui:HelpBox name="energyWarning" message-type="Warning" class="warning hidden" />
+    </ui:VisualElement>
+
     <ui:VisualElement class="footer">
       <ui:Label name="footerHint" class="footer-hint" />
       <ui:Button name="resetButton" text="Restaurar valores por defecto" />

@@ -32,7 +32,7 @@ namespace Planetitas
         public float jumpCost = 10f;
         public float baseDrainPerSecond = 3f;
         public float maxDrainPerSecond = 9f;
-        public float orbEnergy = 25f;
+        // La energía por estrella se edita en Tools > Planetitas > Ajustes del juego (settings.orbEnergy).
 
         [Header("Movimiento")]
         public float impulseDecayPerSecond = 0.12f;  // el impulso extra se pierde si dejas de saltar
@@ -310,12 +310,12 @@ namespace Planetitas
         void CollectOrb(int index)
         {
             var o = orbs[index];
-            energy = Mathf.Min(maxEnergy, energy + orbEnergy);
+            energy = Mathf.Min(maxEnergy, energy + settings.orbEnergy);
             sfx.pitch = Random.Range(0.92f, 1.08f);
             sfx.PlayOneShot(orbClip);
             Burst(o.position, settings.orbColor, 10);
             Burst(o.position, settings.sparkleColor, 8, sparkleMat);
-            FloatingText(o.position, "+" + Mathf.RoundToInt(orbEnergy));
+            FloatingText(o.position, "+" + Mathf.RoundToInt(settings.orbEnergy));
             Pop(new Vector3(1.25f, 1.25f, 1.25f), 0.15f);
             RemoveOrb(index);
         }

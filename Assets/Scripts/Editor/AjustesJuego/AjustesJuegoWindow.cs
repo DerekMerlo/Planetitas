@@ -14,8 +14,12 @@ namespace Planetitas.EditorTools
 
         JumpGameSettings settings;
         SerializedObject serialized;
-        Label jumpInfo, footerHint;
-        HelpBox startWarning, maxWarning;
+        Label jumpInfo, energyInfo, footerHint;
+        HelpBox startWarning, maxWarning, energyWarning;
+
+        // Reglas fijas de la energía (no se editan aquí): se leen del juego para las señales.
+        float maxEnergy, jumpCost;
+        bool hasEnergyRules;
 
         [MenuItem("Tools/Planetitas/Ajustes del juego")]
         public static void Open()
@@ -43,7 +47,10 @@ namespace Planetitas.EditorTools
             footerHint = root.Q<Label>("footerHint");
             startWarning = root.Q<HelpBox>("startWarning");
             maxWarning = root.Q<HelpBox>("maxWarning");
+            energyInfo = root.Q<Label>("energyInfo");
+            energyWarning = root.Q<HelpBox>("energyWarning");
             root.Q<Button>("resetButton").clicked += ResetToDefaults;
+            ReadEnergyRules();
 
             // Bind conecta cada campo con su binding-path y da Ctrl+Z gratis.
             root.Bind(serialized);
@@ -89,9 +96,75 @@ namespace Planetitas.EditorTools
             SetWarning(maxWarning, settings.maxOrbSpacing > max,
                 $"La distancia máxima ({settings.maxOrbSpacing:0.0} m) supera lo que sube un salto con impulso máximo ({max:0.0} m): arriba será muy difícil no quedarse sin energía.");
 
+            RefreshEnergy();
+
             footerHint.text = EditorApplication.isPlaying
                 ? "En Play: los cambios se aplican al instante y se conservan al parar."
                 : "Los cambios se guardan en " + AssetPath + ".";
+        }
+
+        void RefreshEnergy()
+        {
+            float orb = settings.orbEnergy;
+            if (!hasEnergyRules || jumpCost <= 0f || maxEnergy <= 0f)
+            {
+                energyInfo.text = $"Cada estrella recarga {orb:0} de energía.";
+                SetWarning(energyWarning, false, "");
+                return;
+            }
+
+            energyInfo.text = $"Cada estrella recarga {orb:0} de energía: {orb / jumpCost:0.#} saltos " +
+                              $"(cada salto cuesta {jumpCost:0}) · el {Mathf.Min(1f, orb / maxEnergy):0%} de la barra.";
+
+            if (orb <= 0f)
+            {
+                energyWarning.messageType = HelpBoxMessageType.Error;
+                SetWarning(energyWarning, true,
+                    "Imposible: las estrellas no recargan nada y la energía baja sola con el tiempo; siempre te quedarás sin energía.");
+            }
+            else if (orb < jumpCost)
+            {
+                energyWarning.messageType = HelpBoxMessageType.Warning;
+                SetWarning(energyWarning, true,
+                    $"Casi imposible: cada estrella da menos energía ({orb:0}) de lo que cuesta un salto ({jumpCost:0}); recogerla no alcanza ni para el siguiente salto.");
+            }
+            else if (orb >= maxEnergy)
+            {
+                energyWarning.messageType = HelpBoxMessageType.Warning;
+                SetWarning(energyWarning, true,
+                    $"Demasiado fácil: una sola estrella llena toda la barra ({maxEnergy:0}).");
+            }
+            else
+            {
+                SetWarning(energyWarning, false, "");
+            }
+        }
+
+        /// <summary>
+        /// Lee la energía máxima y el costo del salto del juego. En Play usa la partida en curso;
+        /// fuera de Play, un componente temporal (no corre Awake, así que no crea nada en la escena).
+        /// </summary>
+        void ReadEnergyRules()
+        {
+            hasEnergyRules = false;
+            var live = Object.FindAnyObjectByType<EnergyJumpGame>();
+            if (live != null)
+            {
+                (maxEnergy, jumpCost, hasEnergyRules) = (live.maxEnergy, live.jumpCost, true);
+                return;
+            }
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+
+            var temp = new GameObject("EnergyRules") { hideFlags = HideFlags.HideAndDontSave };
+            try
+            {
+                var game = temp.AddComponent<EnergyJumpGame>();
+                (maxEnergy, jumpCost, hasEnergyRules) = (game.maxEnergy, game.jumpCost, true);
+            }
+            finally
+            {
+                DestroyImmediate(temp);
+            }
         }
 
         static void SetWarning(HelpBox box, bool show, string message)
@@ -122,7 +195,10 @@ namespace Planetitas.EditorTools
         void OnPlayModeChanged(PlayModeStateChange change)
         {
             Save();
-            if (jumpInfo != null) Refresh();
+            if (jumpInfo == null) return;
+            if (change == PlayModeStateChange.EnteredPlayMode || change == PlayModeStateChange.EnteredEditMode)
+                ReadEnergyRules();
+            Refresh();
         }
 
         void Save()
