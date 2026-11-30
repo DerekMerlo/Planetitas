@@ -29,10 +29,10 @@ namespace Planetitas
     {
         [Header("Energía")]
         public float maxEnergy = 100f;
-        public float jumpCost = 10f;
         public float baseDrainPerSecond = 3f;
         public float maxDrainPerSecond = 9f;
-        // La energía por estrella se edita en Tools > Planetitas > Ajustes del juego (settings.orbEnergy).
+        // El costo por salto y la energía por estrella se editan en Tools > Planetitas > Ajustes del juego
+        // (settings.jumpCost y settings.orbEnergy).
 
         [Header("Movimiento")]
         public float impulseDecayPerSecond = 0.12f;  // el impulso extra se pierde si dejas de saltar
@@ -253,7 +253,7 @@ namespace Planetitas
             float drain = Mathf.Min(maxDrainPerSecond, baseDrainPerSecond + height * 0.02f);
             energy -= drain * dt;
 
-            if (jumpPressed && energy >= jumpCost) Jump();
+            if (jumpPressed && energy >= settings.jumpCost) Jump();
 
             // el impulso extra decae poco a poco si no sigues saltando
             multiplier = Mathf.Max(1f, multiplier - impulseDecayPerSecond * dt);
@@ -297,7 +297,7 @@ namespace Planetitas
 
         void Jump()
         {
-            energy -= jumpCost;
+            energy -= settings.jumpCost;
             jumps++;
             grounded = false;
             multiplier = Mathf.Min(settings.maxImpulseMultiplier, multiplier + settings.impulseGrowthPerJump);

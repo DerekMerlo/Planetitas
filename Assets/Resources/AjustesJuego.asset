@@ -21,4 +21,5 @@ MonoBehaviour:
   orbGlow: 4.92
   startOrbSpacing: 1.9
   maxOrbSpacing: 6.9
+  jumpCost: 10
   orbEnergy: 25

@@ -34,6 +34,8 @@ namespace Planetitas
         public float maxOrbSpacing = 7f;
 
         [Header("Energía")]
+        [Tooltip("Energía que gasta cada salto. Si no alcanza, no puedes saltar.")]
+        public float jumpCost = 10f;
         [Tooltip("Energía que recarga cada estrella al recogerla.")]
         public float orbEnergy = 25f;
 

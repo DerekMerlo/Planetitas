@@ -17,8 +17,8 @@ namespace Planetitas.EditorTools
         Label jumpInfo, energyInfo, footerHint;
         HelpBox startWarning, maxWarning, energyWarning;
 
-        // Reglas fijas de la energía (no se editan aquí): se leen del juego para las señales.
-        float maxEnergy, jumpCost;
+        // La energía máxima no se edita aquí: se lee del juego para las señales.
+        float maxEnergy;
         bool hasEnergyRules;
 
         [MenuItem("Tools/Planetitas/Ajustes del juego")]
@@ -106,17 +106,26 @@ namespace Planetitas.EditorTools
         void RefreshEnergy()
         {
             float orb = settings.orbEnergy;
-            if (!hasEnergyRules || jumpCost <= 0f || maxEnergy <= 0f)
+            float jumpCost = settings.jumpCost;
+            if (!hasEnergyRules || maxEnergy <= 0f)
             {
-                energyInfo.text = $"Cada estrella recarga {orb:0} de energía.";
+                energyInfo.text = $"Cada salto cuesta {jumpCost:0} de energía y cada estrella recarga {orb:0}.";
                 SetWarning(energyWarning, false, "");
                 return;
             }
 
-            energyInfo.text = $"Cada estrella recarga {orb:0} de energía: {orb / jumpCost:0.#} saltos " +
-                              $"(cada salto cuesta {jumpCost:0}) · el {Mathf.Min(1f, orb / maxEnergy):0%} de la barra.";
+            energyInfo.text = jumpCost > 0f
+                ? $"Con la barra llena ({maxEnergy:0}) caben {Mathf.FloorToInt(maxEnergy / jumpCost)} saltos.\n" +
+                  $"Cada estrella recarga {orb:0}: {orb / jumpCost:0.#} saltos, el {Mathf.Min(1f, orb / maxEnergy):0%} de la barra."
+                : $"Saltar no gasta energía. Cada estrella recarga {orb:0}, el {Mathf.Min(1f, orb / maxEnergy):0%} de la barra.";
 
-            if (orb <= 0f)
+            if (jumpCost > maxEnergy)
+            {
+                energyWarning.messageType = HelpBoxMessageType.Error;
+                SetWarning(energyWarning, true,
+                    $"Imposible: un salto cuesta {jumpCost:0}, más que la barra llena ({maxEnergy:0}); nunca podrás saltar.");
+            }
+            else if (orb <= 0f)
             {
                 energyWarning.messageType = HelpBoxMessageType.Error;
                 SetWarning(energyWarning, true,
@@ -127,6 +136,12 @@ namespace Planetitas.EditorTools
                 energyWarning.messageType = HelpBoxMessageType.Warning;
                 SetWarning(energyWarning, true,
                     $"Casi imposible: cada estrella da menos energía ({orb:0}) de lo que cuesta un salto ({jumpCost:0}); recogerla no alcanza ni para el siguiente salto.");
+            }
+            else if (jumpCost <= 0f)
+            {
+                energyWarning.messageType = HelpBoxMessageType.Warning;
+                SetWarning(energyWarning, true,
+                    "Demasiado fácil: saltar no gasta energía; solo se pierde con el tiempo.");
             }
             else if (orb >= maxEnergy)
             {
@@ -141,7 +156,7 @@ namespace Planetitas.EditorTools
         }
 
         /// <summary>
-        /// Lee la energía máxima y el costo del salto del juego. En Play usa la partida en curso;
+        /// Lee la energía máxima del juego. En Play usa la partida en curso;
         /// fuera de Play, un componente temporal (no corre Awake, así que no crea nada en la escena).
         /// </summary>
         void ReadEnergyRules()
@@ -150,7 +165,7 @@ namespace Planetitas.EditorTools
             var live = Object.FindAnyObjectByType<EnergyJumpGame>();
             if (live != null)
             {
-                (maxEnergy, jumpCost, hasEnergyRules) = (live.maxEnergy, live.jumpCost, true);
+                (maxEnergy, hasEnergyRules) = (live.maxEnergy, true);
                 return;
             }
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
@@ -159,7 +174,7 @@ namespace Planetitas.EditorTools
             try
             {
                 var game = temp.AddComponent<EnergyJumpGame>();
-                (maxEnergy, jumpCost, hasEnergyRules) = (game.maxEnergy, game.jumpCost, true);
+                (maxEnergy, hasEnergyRules) = (game.maxEnergy, true);
             }
             finally
             {
