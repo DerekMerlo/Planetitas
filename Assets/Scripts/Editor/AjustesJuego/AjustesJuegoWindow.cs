@@ -21,6 +21,10 @@ namespace Planetitas.EditorTools
         float maxEnergy;
         bool hasEnergyRules;
 
+        Button recordButton;
+        // Últimos ajustes aceptados: si un cambio a mitad de partida saca de la dificultad de la partida, se vuelve a ellos.
+        string ultimosAjustesValidos;
+
         [MenuItem("Tools/Planetitas/Ajustes del juego")]
         public static void Open()
         {
@@ -50,7 +54,12 @@ namespace Planetitas.EditorTools
             energyInfo = root.Q<Label>("energyInfo");
             energyWarning = root.Q<HelpBox>("energyWarning");
             root.Q<Button>("resetButton").clicked += ResetToDefaults;
+            recordButton = root.Q<Button>("recordButton");
+            recordButton.clicked += ReiniciarRecord;
             ReadEnergyRules();
+            ultimosAjustesValidos = JsonUtility.ToJson(settings);
+            // el botón del récord sigue el estado de la partida (se desactiva mientras se juega)
+            root.schedule.Execute(UpdateRecordButton).Every(200);
 
             // Bind conecta cada campo con su binding-path y da Ctrl+Z gratis.
             root.Bind(serialized);
@@ -82,7 +91,54 @@ namespace Planetitas.EditorTools
                 EditorUtility.SetDirty(settings);
                 serialized.Update();
             }
+            MantenerDificultadDePartida();
             Refresh();
+        }
+
+        /// <summary>
+        /// Durante una partida los ajustes se pueden cambiar, pero sin salir de la dificultad
+        /// con la que empezó: si un cambio la saca de ese rango, se deshace.
+        /// </summary>
+        void MantenerDificultadDePartida()
+        {
+            var game = PartidaEnCurso();
+            if (game != null && hasEnergyRules && settings.CalcularDificultad(maxEnergy) != game.DificultadActual)
+            {
+                JsonUtility.FromJsonOverwrite(ultimosAjustesValidos, settings);
+                EditorUtility.SetDirty(settings);
+                serialized.Update();
+                return;
+            }
+            ultimosAjustesValidos = JsonUtility.ToJson(settings);
+        }
+
+        /// <summary>El juego, si hay una partida en curso en Play; si no, null.</summary>
+        static EnergyJumpGame PartidaEnCurso()
+        {
+            if (!EditorApplication.isPlaying) return null;
+            var game = Object.FindAnyObjectByType<EnergyJumpGame>();
+            return game != null && game.PartidaEnCurso ? game : null;
+        }
+
+        Dificultad DificultadParaRecord()
+        {
+            var game = EditorApplication.isPlaying ? Object.FindAnyObjectByType<EnergyJumpGame>() : null;
+            if (game != null) return game.DificultadActual;
+            return settings.CalcularDificultad(hasEnergyRules ? maxEnergy : float.PositiveInfinity);
+        }
+
+        void UpdateRecordButton()
+        {
+            if (recordButton == null || settings == null) return;
+            recordButton.text = $"Reiniciar récord ({DificultadParaRecord().Nombre()})";
+            recordButton.SetEnabled(PartidaEnCurso() == null); // no se puede borrar a mitad de partida
+        }
+
+        void ReiniciarRecord()
+        {
+            if (PartidaEnCurso() != null) return;
+            DificultadParaRecord().BorrarRecord();
+            UpdateRecordButton();
         }
 
         void Refresh()
@@ -194,6 +250,7 @@ namespace Planetitas.EditorTools
             settings.ResetToDefaults();
             EditorUtility.SetDirty(settings);
             serialized.Update();
+            MantenerDificultadDePartida();
             Refresh();
         }
 

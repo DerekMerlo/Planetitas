@@ -55,3 +55,11 @@
   white-space: normal;
   opacity: 0.7;
 }
+
+.section--record {
+  border-color: #FF6B6B;
+}
+
+.section--record > .section-title {
+  color: #FF6B6B;
+}
