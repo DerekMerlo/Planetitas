@@ -50,14 +50,24 @@ namespace Planetitas
         const float PlayerRadius = 0.5f;
         const float OrbPickupDistance = 1.0f;
         const float CameraDistance = 14f;
-        const string BestKey = "Planetitas_BestHeight";
 
         State state;
+        Dificultad runDifficulty; // dificultad con la que empezó la partida en curso
+
+        /// <summary>True mientras se juega una partida (entre el primer salto y perder).</summary>
+        public bool PartidaEnCurso => state == State.Playing;
+
+        /// <summary>Durante una partida, la dificultad con la que empezó; fuera de ella, la de los ajustes actuales.</summary>
+        public Dificultad DificultadActual =>
+            state == State.Playing ? runDifficulty : settings.CalcularDificultad(maxEnergy);
+
+        // Cada dificultad guarda su propio récord.
+        float bestHeight => DificultadActual.Record();
         Camera cam;
         Transform player, playerVisual, ground;
         TrailRenderer trail;
         Vector2 velocity;
-        float energy, displayedEnergy, multiplier = 1f, height, bestHeight, cameraY, nextOrbY, lowEnergyBlink;
+        float energy, displayedEnergy, multiplier = 1f, height, cameraY, nextOrbY, lowEnergyBlink;
         int jumps;
         bool grounded;
         string gameOverReason = "";
@@ -84,7 +94,6 @@ namespace Planetitas
 
         void Awake()
         {
-            bestHeight = PlayerPrefs.GetFloat(BestKey, 0f);
             settings = JumpGameSettings.LoadOrDefault();
             litShader = Shader.Find("Universal Render Pipeline/Lit");
             if (litShader == null) litShader = Shader.Find("Standard");
@@ -227,7 +236,12 @@ namespace Planetitas
             {
                 case State.Ready:
                     IdleBob();
-                    if (jumpPressed) { state = State.Playing; Jump(); }
+                    if (jumpPressed)
+                    {
+                        runDifficulty = settings.CalcularDificultad(maxEnergy);
+                        state = State.Playing;
+                        Jump();
+                    }
                     break;
 
                 case State.Playing:
@@ -335,12 +349,8 @@ namespace Planetitas
             sfx.PlayOneShot(loseClip);
             Burst(player.position, Palette.Danger, 24);
             StartCoroutine(Shake(0.35f, 0.35f));
-            if (height > bestHeight)
-            {
-                bestHeight = height;
-                PlayerPrefs.SetFloat(BestKey, bestHeight);
-                PlayerPrefs.Save();
-            }
+            if (height > runDifficulty.Record())
+                runDifficulty.GuardarRecord(height);
         }
 
         // ---------- mundo ----------
@@ -754,6 +764,7 @@ namespace Planetitas
             var right = new GUIStyle(smallStyle) { alignment = TextAnchor.UpperRight };
             Label(new Rect(w - 640f, 40f, 600f, 40f), $"ALTURA  {height:0} m", right, Palette.Star);
             Label(new Rect(w - 640f, 80f, 600f, 40f), $"RÉCORD  {bestHeight:0} m", right, Palette.Ring);
+            Label(new Rect(w - 640f, 120f, 600f, 40f), $"DIFICULTAD  {DificultadActual.Nombre()}", right, Palette.Ring);
 
             float h = 1080f;
             if (state == State.Ready)

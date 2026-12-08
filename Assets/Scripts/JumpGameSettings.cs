@@ -56,6 +56,25 @@ namespace Planetitas
         public float FirstJumpHeight => JumpHeight(Mathf.Min(maxImpulseMultiplier, 1f + impulseGrowthPerJump));
         public float MaxJumpHeight => JumpHeight(maxImpulseMultiplier);
 
+        /// <summary>
+        /// Dificultad según los ajustes. Se mide en saltos que recarga cada estrella
+        /// (energía por estrella ÷ costo por salto) y sube un nivel si la distancia
+        /// entre estrellas supera lo que sube un salto.
+        /// </summary>
+        public Dificultad CalcularDificultad(float maxEnergy)
+        {
+            Dificultad nivel;
+            float saltosPorEstrella = jumpCost > 0f ? orbEnergy / jumpCost : float.PositiveInfinity;
+            if (jumpCost <= 0f || orbEnergy >= maxEnergy || saltosPorEstrella >= 5f) nivel = Dificultad.MuyFacil;
+            else if (saltosPorEstrella >= 3.5f) nivel = Dificultad.Facil;
+            else if (saltosPorEstrella >= 1.5f) nivel = Dificultad.Normal;
+            else nivel = Dificultad.Dificil;
+
+            bool estrellasLejos = startOrbSpacing > FirstJumpHeight || maxOrbSpacing > MaxJumpHeight;
+            if (estrellasLejos && nivel < Dificultad.Dificil) nivel++;
+            return nivel;
+        }
+
         public static JumpGameSettings LoadOrDefault()
         {
             var s = Resources.Load<JumpGameSettings>(ResourcePath);

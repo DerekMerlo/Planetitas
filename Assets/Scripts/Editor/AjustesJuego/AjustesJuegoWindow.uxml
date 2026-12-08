@@ -31,6 +31,11 @@
       <ui:HelpBox name="energyWarning" message-type="Warning" class="warning hidden" />
     </ui:VisualElement>
 
+    <ui:VisualElement class="section section--record">
+      <ui:Label text="Récord" class="section-title" />
+      <ui:Button name="recordButton" text="Reiniciar récord" />
+    </ui:VisualElement>
+
     <ui:VisualElement class="footer">
       <ui:Label name="footerHint" class="footer-hint" />
       <ui:Button name="resetButton" text="Restaurar valores por defecto" />
